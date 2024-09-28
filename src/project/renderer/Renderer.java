@@ -35,7 +35,6 @@ public class Renderer {
 
 	public Renderer(GameManager game) {
 		camera = new Camera();
-
 		this.game = game;
 		frame = new JFrame(WINDOW_TITLE);
 		frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -79,13 +78,13 @@ public class Renderer {
 		for (GameObject object : game.getObjects()) {
 			Point3D position = object.getPosition();
 			Point3D rotation = object.getRotation();
-			Point3D[] vertices = object.getMesh().getVertices();
+			Point3D[] vertices = object.getMesh().vertices();
 			Point[] verticesOnScreen = new Point[vertices.length];
 			for (int i = 0; i < verticesOnScreen.length; i++) {
 				verticesOnScreen[i] = getScreenCoordinate(new Point3D(vertices[i]).rotate(rotation).translate(position));
 			}
-			for (Triangle triangle : object.getMesh().getTriangles()) {
-				int[] corners = triangle.getCorners();
+			for (Triangle triangle : object.getMesh().triangles()) {
+				int[] corners = triangle.corners();
 				graphics.drawLine(verticesOnScreen[corners[0]].x, verticesOnScreen[corners[0]].y,
 						verticesOnScreen[corners[1]].x, verticesOnScreen[corners[1]].y);
 				graphics.drawLine(verticesOnScreen[corners[1]].x, verticesOnScreen[corners[1]].y,
