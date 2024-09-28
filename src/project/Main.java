@@ -1,4 +1,3 @@
-// Time spent: 14.8 Hours
 // To prevent rendering backside: scalar product is greater than zero when vectors point in same direction
 package project;
 
