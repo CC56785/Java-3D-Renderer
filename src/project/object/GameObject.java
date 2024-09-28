@@ -1,0 +1,37 @@
+package project.object;
+
+public class GameObject {
+	private final Mesh mesh;
+	private final Point3D position;
+	private final Point3D rotation;
+
+	public GameObject(Mesh mesh, Point3D position) {
+		this.mesh = mesh;
+		this.position = position;
+		rotation = new Point3D();
+	}
+
+	public GameObject(Mesh mesh) {
+		this(mesh, new Point3D());
+	}
+
+	public Mesh getMesh() {
+		return mesh;
+	}
+
+	public Point3D getPosition() {
+		return position;
+	}
+
+	public Point3D getRotation() {
+		return rotation;
+	}
+
+	public void translate(Point3D translation) {
+		position.translate(translation);
+	}
+
+	public void rotate(Point3D rotation) {
+		this.rotation.translate(rotation);
+	}
+}
