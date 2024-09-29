@@ -45,11 +45,26 @@ public class Point3D {
 		return this;
 	}
 
+	public Point3D setPosition(Point3D point) {
+		x = point.x;
+		y = point.y;
+		z = point.z;
+		return this;
+	}
+
 	public Point3D subtract(Point3D otherPoint) {
 		x -= otherPoint.x;
 		y -= otherPoint.y;
 		z -= otherPoint.z;
 		return this;
+	}
+
+	public float dotProduct(Point3D otherPoint) {
+		return x * otherPoint.x + y * otherPoint.y + z * otherPoint.z;
+	}
+
+	public float getLength() {
+		return (float) Math.sqrt(x * x + y * y + z * z);
 	}
 
 	public Point3D scale(float factor) {

@@ -13,7 +13,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Point;
+import java.awt.image.BufferedImage;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,12 +61,9 @@ public class Renderer {
 	}
 
 	private void paintScreen(Graphics2D graphics) {
-		graphics.translate(panel.getWidth() / 2, panel.getHeight() / 2);
-		graphics.scale(1, -1);
 		paintWorld(graphics);
 
-		graphics.scale(1, -1);
-		graphics.translate(-panel.getWidth() / 2, -panel.getHeight() / 2);
+		graphics.setColor(Color.GREEN);
 		paintDebugInfo(graphics);
 
 		if (gameIsRunning) {
@@ -75,42 +72,71 @@ public class Renderer {
 	}
 
 	private void paintWorld(Graphics2D graphics) {
-		for (GameObject object : game.getObjects()) {
-			Point3D position = object.getPosition();
-			Point3D rotation = object.getRotation();
-			Point3D[] vertices = object.getMesh().vertices();
-			Point[] verticesOnScreen = new Point[vertices.length];
-			for (int i = 0; i < verticesOnScreen.length; i++) {
-				verticesOnScreen[i] = getScreenCoordinate(new Point3D(vertices[i]).rotate(rotation).translate(position));
-			}
-			for (Triangle triangle : object.getMesh().triangles()) {
-				int[] corners = triangle.corners();
-				graphics.drawLine(verticesOnScreen[corners[0]].x, verticesOnScreen[corners[0]].y,
-						verticesOnScreen[corners[1]].x, verticesOnScreen[corners[1]].y);
-				graphics.drawLine(verticesOnScreen[corners[1]].x, verticesOnScreen[corners[1]].y,
-						verticesOnScreen[corners[2]].x, verticesOnScreen[corners[2]].y);
-				graphics.drawLine(verticesOnScreen[corners[2]].x, verticesOnScreen[corners[2]].y,
-						verticesOnScreen[corners[0]].x, verticesOnScreen[corners[0]].y);
+		BufferedImage bufferedImage = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
+		for (int x = 0; x < bufferedImage.getWidth(); x++) {
+			for (int y = 0; y < bufferedImage.getHeight(); y++) {
+				bufferedImage.setRGB(x, y, getPixelRGBColor(x, y));
 			}
 		}
+		graphics.drawImage(bufferedImage, null, 0, 0);
 	}
 
-	private Point getScreenCoordinate(Point3D point) {
-		// Calculates the intersection of the view port plane and the line through the camera position and the point
-		Point3D directionToPoint = point.subtract(camera.getPosition());
-		float lineConstant = camera.getViewPortPlane()[3];
-		for (int i = 0; i < 3; i++) {
-			lineConstant -= camera.getPosAsArray()[i] * camera.getViewPortPlane()[i];
+	private int getPixelRGBColor(int x, int y) {
+		Point3D rayDirection = new Point3D(camera.getPosInViewPortOfPixel(x, y, panel.getWidth(), panel.getHeight())).subtract(camera.getPosition());
+		List<Triangle> trianglesHit = new ArrayList<>();
+		List<Point3D> hitPoints = new ArrayList<>();
+		for (GameObject object : game.getObjects()) {
+			for (Triangle triangle : object.getMesh().triangles()) {
+				Point3D pointInPlaneOfTriangle = getIntersectionPointOfRayWithPlaneOfTriangle(camera.getPosition(), rayDirection, triangle);
+				if (pointInPlaneOfTriangle != null && pointIsInTriangle(pointInPlaneOfTriangle, triangle)) {
+					trianglesHit.add(triangle);
+					hitPoints.add(pointInPlaneOfTriangle);
+				}
+			}
 		}
-		float lineScalarFactor = 0;
-		lineScalarFactor += camera.getViewPortPlane()[0] * directionToPoint.getX();
-		lineScalarFactor += camera.getViewPortPlane()[1] * directionToPoint.getY();
-		lineScalarFactor += camera.getViewPortPlane()[2] * directionToPoint.getZ();
-		float lineScalar = lineConstant / lineScalarFactor;
-		Point3D intersection = directionToPoint.scale(lineScalar);
-		Point3D pointOnScreen = intersection.subtract(camera.getViewPortCenter());
-		pointOnScreen.scale(100);
-		return new Point((int) pointOnScreen.getY(), (int) pointOnScreen.getZ());
+		if (trianglesHit.isEmpty()) {
+			return BACKGROUND_COLOR.getRGB();
+		}
+		Triangle closestTriangle = trianglesHit.get(0);
+		Point3D closestPoint = hitPoints.get(0);
+		for (int i = 0; i < trianglesHit.size(); i++) {
+			if (closestPoint.dotProduct(closestPoint) > hitPoints.get(i).dotProduct(hitPoints.get(i))) {
+				closestPoint = hitPoints.get(i);
+				closestTriangle = trianglesHit.get(i);
+			}
+		}
+		return closestTriangle.getColor().getRGB();
+	}
+
+	/**
+	 * Algorithm:
+	 * Let y=a+b*x be the Ray for an x in R and n*x=d the plane of the triangle where n (in R^3) is the normal of the triangle,
+	 * d (in R) the offset of the triangle, x (in R^3) a point on the triangle and * the dot product.
+	 * Solve n*y=d <=> n*(a+b*x)=d <=> n*b*x=d-n*a for x.
+	 * => x=(d-n*a)/(n*b)
+	 */
+	private Point3D getIntersectionPointOfRayWithPlaneOfTriangle(Point3D rayStartPos, Point3D rayDirection, Triangle triangle) {
+		float nTimesB = triangle.getNormal().dotProduct(rayDirection);
+		if (nTimesB == 0) {
+			return null;
+		}
+		float x = (triangle.getOffset() - triangle.getNormal().dotProduct(rayStartPos)) / nTimesB;
+		return new Point3D(rayDirection).scale(x).translate(rayStartPos);
+	}
+
+	private boolean pointIsInTriangle(Point3D point, Triangle triangle) {
+		for (int i = 0; i < 3; i++) {
+			int nextIndex = i + 1;
+			if (nextIndex == 3) nextIndex = 0;
+			// Using Gram-Schmidt
+			Point3D nextSideVectorOrthogonalToCurrentSideVector = new Point3D(triangle.getSideVectors()[nextIndex])
+					.subtract(new Point3D(triangle.getSideVectors()[i]).scale(triangle.getSideVectors()[i]
+							.dotProduct(triangle.getSideVectors()[nextIndex]) / triangle.getSideVectors()[i].dotProduct(triangle.getSideVectors()[i])));
+			if (nextSideVectorOrthogonalToCurrentSideVector.dotProduct(new Point3D(point).subtract(triangle.getCornerPoints()[i])) < 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void paintDebugInfo(Graphics2D graphics) {
@@ -139,9 +165,6 @@ public class Renderer {
 			super.paintComponent(g);
 
 			Graphics2D graphics = (Graphics2D) g;
-			graphics.setBackground(BACKGROUND_COLOR);
-			graphics.clearRect(0, 0, getWidth(), getHeight());
-			graphics.setColor(Color.GREEN);
 			paintScreen(graphics);
 		}
 	}

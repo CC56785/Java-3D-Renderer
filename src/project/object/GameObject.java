@@ -9,6 +9,10 @@ public class GameObject {
 		this.mesh = mesh;
 		this.position = position;
 		rotation = new Point3D();
+		if (this.mesh != null) {
+			this.mesh.updateTriangleCornerPointsAndSideVectors(position, rotation);
+			this.mesh.recalculateNormals();
+		}
 	}
 
 	public GameObject(Mesh mesh) {
@@ -29,9 +33,17 @@ public class GameObject {
 
 	public void translate(Point3D translation) {
 		position.translate(translation);
+		if (mesh != null) {
+			mesh.updateTriangleCornerPointsAndSideVectors(position, rotation);
+			mesh.recalculateNormals();
+		}
 	}
 
 	public void rotate(Point3D rotation) {
 		this.rotation.translate(rotation);
+		if (mesh != null) {
+			mesh.updateTriangleCornerPointsAndSideVectors(position, this.rotation);
+			mesh.recalculateNormals();
+		}
 	}
 }
