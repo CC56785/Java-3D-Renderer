@@ -30,6 +30,9 @@ public class Renderer {
 	private final Panel panel;
 	private final Camera camera;
 
+	// For optimisation reasons are points needed for calculations created and stored here
+	private final Point3D pointInPlaneOfTriangle;
+
 	private long timeOfLastFrameUpdate;
 	private boolean gameIsRunning = true;
 
@@ -45,6 +48,8 @@ public class Renderer {
 
 		frame.addKeyListener(new KeyInputHandler(game));
 		frame.setVisible(true);
+
+		pointInPlaneOfTriangle = new Point3D();
 	}
 
 	public void startPainting() {
@@ -82,13 +87,13 @@ public class Renderer {
 	}
 
 	private int getPixelRGBColor(int x, int y) {
-		Point3D rayDirection = new Point3D(camera.getPosInViewPortOfPixel(x, y, panel.getWidth(), panel.getHeight())).subtract(camera.getPosition());
+		Point3D rayDirection = camera.getPosInViewPortOfPixel(x, y, panel.getWidth(), panel.getHeight()).subtract(camera.getPosition());
 		List<Triangle> trianglesHit = new ArrayList<>();
 		List<Point3D> hitPoints = new ArrayList<>();
 		for (GameObject object : game.getObjects()) {
 			for (Triangle triangle : object.getMesh().triangles()) {
-				Point3D pointInPlaneOfTriangle = getIntersectionPointOfRayWithPlaneOfTriangle(camera.getPosition(), rayDirection, triangle);
-				if (pointInPlaneOfTriangle != null && pointIsInTriangle(pointInPlaneOfTriangle, triangle)) {
+				boolean wasSuccessful = setIntersectionPointOfRayWithPlaneOfTriangle(camera.getPosition(), rayDirection, triangle);
+				if (wasSuccessful && pointIsInTriangle(pointInPlaneOfTriangle, triangle)) {
 					trianglesHit.add(triangle);
 					hitPoints.add(pointInPlaneOfTriangle);
 				}
@@ -114,14 +119,17 @@ public class Renderer {
 	 * d (in R) the offset of the triangle, x (in R^3) a point on the triangle and * the dot product.
 	 * Solve n*y=d <=> n*(a+b*x)=d <=> n*b*x=d-n*a for x.
 	 * => x=(d-n*a)/(n*b)
+	 *
+	 * @return true, if calculation was successful
 	 */
-	private Point3D getIntersectionPointOfRayWithPlaneOfTriangle(Point3D rayStartPos, Point3D rayDirection, Triangle triangle) {
+	private boolean setIntersectionPointOfRayWithPlaneOfTriangle(Point3D rayStartPos, Point3D rayDirection, Triangle triangle) {
 		float nTimesB = triangle.getNormal().dotProduct(rayDirection);
 		if (nTimesB == 0) {
-			return null;
+			return false;
 		}
 		float x = (triangle.getOffset() - triangle.getNormal().dotProduct(rayStartPos)) / nTimesB;
-		return new Point3D(rayDirection).scale(x).translate(rayStartPos);
+		pointInPlaneOfTriangle.setPosition(rayDirection).scale(x).translate(rayStartPos);
+		return true;
 	}
 
 	private boolean pointIsInTriangle(Point3D point, Triangle triangle) {
