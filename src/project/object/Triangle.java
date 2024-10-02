@@ -25,8 +25,8 @@ public class Triangle {
 		this.parent = parent;
 	}
 
-	public Color getColor() {
-		return parent.color();
+	public Mesh getParent() {
+		return parent;
 	}
 
 	public int[] getCornerIndices() {

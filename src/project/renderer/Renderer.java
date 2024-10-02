@@ -20,15 +20,17 @@ import java.util.List;
 
 public class Renderer {
 	private static final String WINDOW_TITLE = "3D Renderer";
-	private static final Color BACKGROUND_COLOR = Color.BLACK;
+	private static final Color BACKGROUND_COLOR = Color.RED.darker().darker();
 	private static final int STANDARD_WINDOW_WIDTH = 1280;
 	private static final int STANDARD_WINDOW_HEIGHT = 720;
 	private static final int DEBUG_INFO_MARGIN = 5;
+	private static final float MINIMUM_BRIGHTNESS_VALUE = 0.2f;
 
 	private final GameManager game;
 	private final JFrame frame;
 	private final Panel panel;
 	private final Camera camera;
+	private final Light light;
 
 	// For optimisation reasons are points needed for calculations created and stored here
 	private final Point3D pointInPlaneOfTriangle;
@@ -38,6 +40,7 @@ public class Renderer {
 
 	public Renderer(GameManager game) {
 		camera = new Camera();
+		light = new Light(new Point3D(1, 1, -1));
 		this.game = game;
 		frame = new JFrame(WINDOW_TITLE);
 		frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -95,7 +98,7 @@ public class Renderer {
 				boolean wasSuccessful = setIntersectionPointOfRayWithPlaneOfTriangle(camera.getPosition(), rayDirection, triangle);
 				if (wasSuccessful && pointIsInTriangle(pointInPlaneOfTriangle, triangle)) {
 					trianglesHit.add(triangle);
-					hitPoints.add(pointInPlaneOfTriangle);
+					hitPoints.add(new Point3D(pointInPlaneOfTriangle));
 				}
 			}
 		}
@@ -110,7 +113,13 @@ public class Renderer {
 				closestTriangle = trianglesHit.get(i);
 			}
 		}
-		return closestTriangle.getColor().getRGB();
+		// Value between 0 and 1
+		float brightness = (1 - closestTriangle.getNormal().dotProduct(light.getRotation())) / 2;
+		float factor = Math.min(brightness * closestTriangle.getParent().shininess() + MINIMUM_BRIGHTNESS_VALUE, 1);
+		int r = (int) (factor * closestTriangle.getParent().color().getRed());
+		int g = (int) (factor * closestTriangle.getParent().color().getGreen());
+		int b = (int) (factor * closestTriangle.getParent().color().getBlue());
+		return new Color(r, g, b).getRGB();
 	}
 
 	/**

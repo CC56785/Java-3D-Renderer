@@ -5,18 +5,22 @@ public class GameObject {
 	private final Point3D position;
 	private final Point3D rotation;
 
-	public GameObject(Mesh mesh, Point3D position) {
+	public GameObject(Mesh mesh, Point3D position, Point3D rotation) {
 		this.mesh = mesh;
 		this.position = position;
-		rotation = new Point3D();
+		this.rotation = rotation;
 		if (this.mesh != null) {
 			this.mesh.updateTriangleCornerPointsAndSideVectors(position, rotation);
 			this.mesh.recalculateNormals();
 		}
 	}
 
+	public GameObject(Mesh mesh, Point3D position) {
+		this(mesh, position, new Point3D());
+	}
+
 	public GameObject(Mesh mesh) {
-		this(mesh, new Point3D());
+		this(mesh, new Point3D(), new Point3D());
 	}
 
 	public Mesh getMesh() {
