@@ -1,7 +1,5 @@
 package project.object;
 
-import java.awt.Color;
-
 /**
  * Describes a Triangle. Has the indices to the corners of the Triangle.
  * Also stores the plane the triangle creates as normal * x = offset, where x is a point in the plane and * is the dot product.
