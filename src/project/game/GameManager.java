@@ -39,6 +39,10 @@ public class GameManager {
 		}
 	}
 
+	public boolean isPaused() {
+		return gameIsPaused;
+	}
+
 	public List<GameObject> getObjects() {
 		return objects;
 	}

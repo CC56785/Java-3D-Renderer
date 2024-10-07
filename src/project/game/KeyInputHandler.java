@@ -1,6 +1,7 @@
 package project.game;
 
 import project.object.Point3D;
+import project.renderer.Renderer;
 
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -9,11 +10,13 @@ public class KeyInputHandler extends KeyAdapter {
 	private static final int NANO_SECONDS_FOR_DOUBLE_TAP = 400000000;
 
 	private final GameManager game;
+	private final Renderer renderer;
 
 	private long timeOfLastEscape;
 
-	public KeyInputHandler(GameManager game) {
+	public KeyInputHandler(GameManager game, Renderer renderer) {
 		this.game = game;
+		this.renderer = renderer;
 		timeOfLastEscape = System.nanoTime();
 	}
 
@@ -29,12 +32,24 @@ public class KeyInputHandler extends KeyAdapter {
 		} else if (keyCode == KeyEvent.VK_P) {
 			game.togglePause();
 		} else if (keyCode == KeyEvent.VK_W) {
-			game.getObjects().get(0).translate(new Point3D(0.1f, 0, 0));
+			renderer.getCamera().translateRelativeToRotation(new Point3D(0.1f, 0, 0));
 		} else if (keyCode == KeyEvent.VK_S) {
-			game.getObjects().get(0).translate(new Point3D(-0.1f, 0, 0));
+			renderer.getCamera().translateRelativeToRotation(new Point3D(-0.1f, 0, 0));
 		} else if (keyCode == KeyEvent.VK_D) {
-			game.getObjects().get(0).translate(new Point3D(0, 0.1f, 0));
+			renderer.getCamera().translateRelativeToRotation(new Point3D(0, 0.1f, 0));
 		} else if (keyCode == KeyEvent.VK_A) {
+			renderer.getCamera().translateRelativeToRotation(new Point3D(0, -0.1f, 0));
+		} else if (keyCode == KeyEvent.VK_SHIFT) {
+			renderer.getCamera().translate(new Point3D(0, 0, -0.1f));
+		} else if (keyCode == KeyEvent.VK_SPACE) {
+			renderer.getCamera().translate(new Point3D(0, 0, 0.1f));
+		} else if (keyCode == KeyEvent.VK_U) {
+			game.getObjects().get(0).translate(new Point3D(0.1f, 0, 0));
+		} else if (keyCode == KeyEvent.VK_J) {
+			game.getObjects().get(0).translate(new Point3D(-0.1f, 0, 0));
+		} else if (keyCode == KeyEvent.VK_K) {
+			game.getObjects().get(0).translate(new Point3D(0, 0.1f, 0));
+		} else if (keyCode == KeyEvent.VK_H) {
 			game.getObjects().get(0).translate(new Point3D(0, -0.1f, 0));
 		} else if (keyCode == KeyEvent.VK_DOWN) {
 			game.getObjects().get(0).translate(new Point3D(0, 0, -0.1f));

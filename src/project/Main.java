@@ -32,7 +32,7 @@ public class Main {
 						},
 						Color.BLUE,
 						0.5f
-				), new Point3D(4, 0, 0))
+				), new Point3D(6, 0, 0))
 		);
 		GameManager game = new GameManager(world);
 		game.startGame();

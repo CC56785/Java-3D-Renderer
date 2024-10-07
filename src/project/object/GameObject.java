@@ -19,8 +19,8 @@ public class GameObject {
 		this(mesh, position, new Point3D());
 	}
 
-	public GameObject(Mesh mesh) {
-		this(mesh, new Point3D(), new Point3D());
+	public GameObject() {
+		this(null, new Point3D(), new Point3D());
 	}
 
 	public Mesh getMesh() {
@@ -33,6 +33,10 @@ public class GameObject {
 
 	public Point3D getRotation() {
 		return rotation;
+	}
+
+	public void translateRelativeToRotation(Point3D translation) {
+		translate(translation.rotate(rotation));
 	}
 
 	public void translate(Point3D translation) {

@@ -2,6 +2,7 @@ package project.renderer;
 
 import project.game.GameManager;
 import project.game.KeyInputHandler;
+import project.game.MouseInputHandler;
 import project.object.GameObject;
 import project.object.Point3D;
 import project.object.Triangle;
@@ -31,6 +32,7 @@ public class Renderer {
 	private final Panel panel;
 	private final Camera camera;
 	private final Light light;
+	private final MouseInputHandler mouseInputHandler;
 
 	// For optimisation reasons are points needed for calculations created and stored here
 	private final Point3D pointInPlaneOfTriangle;
@@ -49,7 +51,9 @@ public class Renderer {
 		frame.pack();
 		frame.setLocationRelativeTo(null);
 
-		frame.addKeyListener(new KeyInputHandler(game));
+		frame.addKeyListener(new KeyInputHandler(game, this));
+		mouseInputHandler = new MouseInputHandler(game, this);
+		frame.addMouseMotionListener(mouseInputHandler);
 		frame.setVisible(true);
 
 		pointInPlaneOfTriangle = new Point3D();
@@ -68,7 +72,21 @@ public class Renderer {
 		frame.dispose();
 	}
 
+	public int getScreenCenterX() {
+		return frame.getX() + frame.getWidth() / 2;
+	}
+
+	public int getScreenCenterY() {
+		return frame.getY() + frame.getHeight() / 2;
+	}
+
+	public Camera getCamera() {
+		return camera;
+	}
+
 	private void paintScreen(Graphics2D graphics) {
+		mouseInputHandler.updateCameraRotation();
+
 		paintWorld(graphics);
 
 		graphics.setColor(Color.GREEN);
@@ -90,7 +108,7 @@ public class Renderer {
 	}
 
 	private int getPixelRGBColor(int x, int y) {
-		Point3D rayDirection = camera.getPosInViewPortOfPixel(x, y, panel.getWidth(), panel.getHeight()).subtract(camera.getPosition());
+		Point3D rayDirection = camera.getPosInViewPortOfPixel(x, y, panel.getWidth(), panel.getHeight());
 		List<Triangle> trianglesHit = new ArrayList<>();
 		List<Point3D> hitPoints = new ArrayList<>();
 		for (GameObject object : game.getObjects()) {
