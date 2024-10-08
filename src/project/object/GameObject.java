@@ -1,5 +1,7 @@
 package project.object;
 
+import java.awt.Color;
+
 public class GameObject {
 	private final Mesh mesh;
 	private final Point3D position;
@@ -20,7 +22,7 @@ public class GameObject {
 	}
 
 	public GameObject() {
-		this(null, new Point3D(), new Point3D());
+		this(new Mesh(new Point3D[0], new Triangle[0], Color.MAGENTA, 0), new Point3D(), new Point3D());
 	}
 
 	public Mesh getMesh() {

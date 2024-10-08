@@ -33,16 +33,17 @@ public class Renderer {
 	private final Camera camera;
 	private final Light light;
 
+	private static float deltaTime;
+
 	// For optimisation reasons are points needed for calculations created and stored here
 	private final Point3D pointInPlaneOfTriangle;
 
-	private long timeOfLastFrameUpdate;
+	private long timeAtStartOfLastFrame;
 	private boolean gameIsRunning = true;
 
 	public Renderer(GameManager game) {
-		KeyInputHandler keyInputHandler = new KeyInputHandler(game, this);
 		MouseInputHandler mouseInputHandler = new MouseInputHandler(game, this);
-		camera = new Camera(keyInputHandler, mouseInputHandler);
+		camera = new Camera(mouseInputHandler);
 		light = new Light(new Point3D(1, 1, -1));
 		this.game = game;
 
@@ -53,11 +54,20 @@ public class Renderer {
 		frame.pack();
 		frame.setLocationRelativeTo(null);
 
-		frame.addKeyListener(keyInputHandler);
+		KeyInputHandler keyInputHandler = new KeyInputHandler();
+		keyInputHandler.initialize(panel);
 		frame.addMouseMotionListener(mouseInputHandler);
 		frame.setVisible(true);
 
 		pointInPlaneOfTriangle = new Point3D();
+	}
+
+	/**
+	 * Returns how much time has passed from the start of the last frame to the start of the current frame.
+	 * @return the time in ms
+	 */
+	public static float deltaTime() {
+		return deltaTime;
 	}
 
 	public void startPainting() {
@@ -81,11 +91,13 @@ public class Renderer {
 		return frame.getY() + frame.getHeight() / 2;
 	}
 
-	public Camera getCamera() {
-		return camera;
-	}
-
+	/**
+	 * Main update loop.
+	 */
 	private void paintScreen(Graphics2D graphics) {
+		deltaTime = (System.nanoTime() - timeAtStartOfLastFrame) / 1000000f;
+		timeAtStartOfLastFrame = System.nanoTime();
+
 		for (GameObject object : game.getObjects()) {
 			object.update();
 		}
@@ -183,10 +195,8 @@ public class Renderer {
 		List<String> debugInfo = new ArrayList<>();
 		debugInfo.add("Time: " + LocalTime.now());
 
-		long timeSinceLastFrameUpdate = System.nanoTime() - timeOfLastFrameUpdate;
-		timeOfLastFrameUpdate = System.nanoTime();
-		debugInfo.add("Time since last update in ms: %.2f".formatted(timeSinceLastFrameUpdate / 1000000f));
-		debugInfo.add("FPS: %.1f".formatted(1000000000f / timeSinceLastFrameUpdate));
+		debugInfo.add("Delta Time: %.2f".formatted(deltaTime));
+		debugInfo.add("FPS: %.1f".formatted(1000f / deltaTime));
 
 		for (int i = 0; i < debugInfo.size(); i++) {
 			graphics.drawString(debugInfo.get(i), DEBUG_INFO_MARGIN, DEBUG_INFO_MARGIN + graphics.getFont().getSize() + i * lineHeight);

@@ -9,7 +9,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 
 public class MouseInputHandler extends MouseMotionAdapter {
-	private static final float ROTATION_SPEED_FACTOR = 0.001f;
+	private static final float ROTATION_SPEED_FACTOR = 0.0015f;
 
 	private final GameManager game;
 	private final Renderer renderer;

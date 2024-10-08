@@ -1,76 +1,68 @@
 package project.game;
 
-import project.object.Point3D;
-import project.renderer.Renderer;
-
-import java.awt.event.KeyAdapter;
+import javax.swing.AbstractAction;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.util.HashMap;
+import java.util.Map;
 
-public class KeyInputHandler extends KeyAdapter {
-	private static final int NANO_SECONDS_FOR_DOUBLE_TAP = 400000000;
+/**
+ * Has a static method to check if a specific key (defined in its AbstractKeys enum) is currently being pressed.
+ */
+public class KeyInputHandler {
+	private static final Map<AbstractKeys, Boolean> keyIsPressed = new HashMap<>();
 
-	private final GameManager game;
-	private final Renderer renderer;
-
-	private long timeOfLastEscape;
-
-	public KeyInputHandler(GameManager game, Renderer renderer) {
-		this.game = game;
-		this.renderer = renderer;
-		timeOfLastEscape = System.nanoTime();
-	}
-
-	@Override
-	public void keyPressed(KeyEvent e) {
-		int keyCode = e.getKeyCode();
-		if (keyCode == KeyEvent.VK_ESCAPE) {
-			long timeSinceLastEscape = System.nanoTime() - timeOfLastEscape;
-			timeOfLastEscape = System.nanoTime();
-			if (timeSinceLastEscape < NANO_SECONDS_FOR_DOUBLE_TAP) {
-				game.quitGame();
-			}
-		} else if (keyCode == KeyEvent.VK_P) {
-			game.togglePause();
-		} else if (keyCode == KeyEvent.VK_W) {
-			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(0.1f, 0, 0)));
-		} else if (keyCode == KeyEvent.VK_S) {
-			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(-0.1f, 0, 0)));
-		} else if (keyCode == KeyEvent.VK_D) {
-			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(0, 0.1f, 0)));
-		} else if (keyCode == KeyEvent.VK_A) {
-			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(0, -0.1f, 0)));
-		} else if (keyCode == KeyEvent.VK_SHIFT) {
-			renderer.getCamera().translate(new Point3D(0, 0, -0.1f));
-		} else if (keyCode == KeyEvent.VK_SPACE) {
-			renderer.getCamera().translate(new Point3D(0, 0, 0.1f));
-		} else if (keyCode == KeyEvent.VK_U) {
-			game.getObjects().get(0).translate(new Point3D(0.1f, 0, 0));
-		} else if (keyCode == KeyEvent.VK_J) {
-			game.getObjects().get(0).translate(new Point3D(-0.1f, 0, 0));
-		} else if (keyCode == KeyEvent.VK_K) {
-			game.getObjects().get(0).translate(new Point3D(0, 0.1f, 0));
-		} else if (keyCode == KeyEvent.VK_H) {
-			game.getObjects().get(0).translate(new Point3D(0, -0.1f, 0));
-		} else if (keyCode == KeyEvent.VK_DOWN) {
-			game.getObjects().get(0).translate(new Point3D(0, 0, -0.1f));
-		} else if (keyCode == KeyEvent.VK_UP) {
-			game.getObjects().get(0).translate(new Point3D(0, 0, 0.1f));
-		} else if (keyCode == KeyEvent.VK_E) {
-			game.getObjects().get(0).rotate(new Point3D(0.05f, 0, 0));
-		} else if (keyCode == KeyEvent.VK_Q) {
-			game.getObjects().get(0).rotate(new Point3D(-0.05f, 0, 0));
-		} else if (keyCode == KeyEvent.VK_F) {
-			game.getObjects().get(0).rotate(new Point3D(0, 0.05f, 0));
-		} else if (keyCode == KeyEvent.VK_R) {
-			game.getObjects().get(0).rotate(new Point3D(0, -0.05f, 0));
-		} else if (keyCode == KeyEvent.VK_RIGHT) {
-			game.getObjects().get(0).rotate(new Point3D(0, 0, 0.05f));
-		} else if (keyCode == KeyEvent.VK_LEFT) {
-			game.getObjects().get(0).rotate(new Point3D(0, 0, -0.05f));
+	public void initialize(JPanel panel) {
+		for (AbstractKeys abstractKey : AbstractKeys.values()) {
+			keyIsPressed.put(abstractKey, false);
+			addKey(panel, abstractKey, false);
+			addKey(panel, abstractKey, true);
 		}
 	}
 
-	private Point3D getTranslationRelativeToCameraRotation(Point3D translation) {
-		return translation.rotate(new Point3D(0, 0, renderer.getCamera().getRotation().getZ()));
+	private void addKey(JPanel panel, AbstractKeys abstractKey, boolean onKeyRelease) {
+		String actionMapKey = abstractKey + String.valueOf(onKeyRelease);
+		panel.getInputMap().put(KeyStroke.getKeyStroke(abstractKey.keyCode, 0, onKeyRelease), actionMapKey);
+		panel.getActionMap().put(actionMapKey, new AbstractAction() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				keyIsPressed.put(abstractKey, !onKeyRelease);
+			}
+		});
+	}
+
+	public static boolean keyIsPressed(AbstractKeys abstractKey) {
+		return keyIsPressed.get(abstractKey);
+	}
+
+	public enum AbstractKeys {
+		MOVE_CAMERA_FORWARDS(KeyEvent.VK_W),
+		MOVE_CAMERA_BACKWARDS(KeyEvent.VK_S),
+		MOVE_CAMERA_RIGHT(KeyEvent.VK_D),
+		MOVE_CAMERA_LEFT(KeyEvent.VK_A),
+		MOVE_CAMERA_UP(KeyEvent.VK_SPACE),
+		MOVE_CAMERA_DOWN(KeyEvent.VK_Y),
+		MOVE_OBJECT_FORWARDS(KeyEvent.VK_U),
+		MOVE_OBJECT_BACKWARDS(KeyEvent.VK_J),
+		MOVE_OBJECT_RIGHT(KeyEvent.VK_K),
+		MOVE_OBJECT_LEFT(KeyEvent.VK_H),
+		MOVE_OBJECT_UP(KeyEvent.VK_UP),
+		MOVE_OBJECT_DOWN(KeyEvent.VK_DOWN),
+		ROTATE_OBJECT_FORWARDS(KeyEvent.VK_L),
+		ROTATE_OBJECT_BACKWARDS(KeyEvent.VK_O),
+		ROTATE_OBJECT_RIGHT(KeyEvent.VK_RIGHT),
+		ROTATE_OBJECT_LEFT(KeyEvent.VK_LEFT),
+		ROTATE_OBJECT_UP(KeyEvent.VK_I),
+		ROTATE_OBJECT_DOWN(KeyEvent.VK_Z),
+		PAUSE(KeyEvent.VK_P),
+		ESCAPE(KeyEvent.VK_ESCAPE);
+
+		private final int keyCode;
+
+		AbstractKeys(int keyCode) {
+			this.keyCode = keyCode;
+		}
 	}
 }

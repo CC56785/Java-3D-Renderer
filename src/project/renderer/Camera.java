@@ -8,11 +8,14 @@ import project.object.Point3D;
 public class Camera extends GameObject {
 	private static final float VIEW_PORT_CLIP_DISTANCE = 1;
 	private static final float FOV = 70;
+	/**
+	 * Movement speed in meters per milli-second.
+	 */
+	private static final float MOVEMENT_SPEED = 0.003f;
 	private static final Point3D STANDARD_VECTOR_POINTING_TO_VIEW_PORT = new Point3D(1, 0, 0);
 	private static final Point3D STANDARD_VECTOR_IN_HORIZONTAL_DIRECTION_IN_VIEW_PORT = new Point3D(0, 1, 0);
 	private static final Point3D STANDARD_VECTOR_IN_VERTICAL_DIRECTION_IN_VIEW_PORT = new Point3D(0, 0, 1);
 
-	private final KeyInputHandler keyInputHandler;
 	private final MouseInputHandler mouseInputHandler;
 	private final Point3D vectorPointingToViewPort;
 	private final Point3D vectorInHorizontalDirectionInViewPort;
@@ -22,8 +25,7 @@ public class Camera extends GameObject {
 	private final Point3D tempVecX;
 	private final Point3D tempVecY;
 
-	public Camera(KeyInputHandler keyInputHandler, MouseInputHandler mouseInputHandler) {
-		this.keyInputHandler = keyInputHandler;
+	public Camera(MouseInputHandler mouseInputHandler) {
 		this.mouseInputHandler = mouseInputHandler;
 
 		vectorPointingToViewPort = new Point3D(STANDARD_VECTOR_POINTING_TO_VIEW_PORT);
@@ -35,8 +37,31 @@ public class Camera extends GameObject {
 
 	@Override
 	public void update() {
+		float movement = Renderer.deltaTime() * MOVEMENT_SPEED;
+		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_FORWARDS)) {
+			translate(getTranslationRelativeRotation(new Point3D(movement, 0, 0)));
+		}
+		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_BACKWARDS)) {
+			translate(getTranslationRelativeRotation(new Point3D(-movement, 0, 0)));
+		}
+		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_RIGHT)) {
+			translate(getTranslationRelativeRotation(new Point3D(0, movement, 0)));
+		}
+		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_LEFT)) {
+			translate(getTranslationRelativeRotation(new Point3D(0, -movement, 0)));
+		}
+		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_DOWN)) {
+			translate(new Point3D(0, 0, -movement));
+		}
+		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_UP)) {
+			translate(new Point3D(0, 0, movement));
+		}
+
 		rotate(mouseInputHandler.getRecentRotation());
-		// TODO: Make sure that movements also get synced with update to ensure constant movement speed over all ranges of fps. (similar to mouseInput)
+	}
+
+	private Point3D getTranslationRelativeRotation(Point3D translation) {
+		return translation.rotate(new Point3D(0, 0, getRotation().getZ()));
 	}
 
 	@Override
