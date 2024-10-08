@@ -35,8 +35,11 @@ public class GameObject {
 		return rotation;
 	}
 
-	public void translateRelativeToRotation(Point3D translation) {
-		translate(translation.rotate(rotation));
+	/**
+	 * For every object added to the world this method gets called every frame before the frame gets rendered.
+	 */
+	public void update() {
+
 	}
 
 	public void translate(Point3D translation) {

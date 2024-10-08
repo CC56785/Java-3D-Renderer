@@ -32,7 +32,6 @@ public class Renderer {
 	private final Panel panel;
 	private final Camera camera;
 	private final Light light;
-	private final MouseInputHandler mouseInputHandler;
 
 	// For optimisation reasons are points needed for calculations created and stored here
 	private final Point3D pointInPlaneOfTriangle;
@@ -41,9 +40,12 @@ public class Renderer {
 	private boolean gameIsRunning = true;
 
 	public Renderer(GameManager game) {
-		camera = new Camera();
+		KeyInputHandler keyInputHandler = new KeyInputHandler(game, this);
+		MouseInputHandler mouseInputHandler = new MouseInputHandler(game, this);
+		camera = new Camera(keyInputHandler, mouseInputHandler);
 		light = new Light(new Point3D(1, 1, -1));
 		this.game = game;
+
 		frame = new JFrame(WINDOW_TITLE);
 		frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		panel = new Panel();
@@ -51,8 +53,7 @@ public class Renderer {
 		frame.pack();
 		frame.setLocationRelativeTo(null);
 
-		frame.addKeyListener(new KeyInputHandler(game, this));
-		mouseInputHandler = new MouseInputHandler(game, this);
+		frame.addKeyListener(keyInputHandler);
 		frame.addMouseMotionListener(mouseInputHandler);
 		frame.setVisible(true);
 
@@ -85,7 +86,10 @@ public class Renderer {
 	}
 
 	private void paintScreen(Graphics2D graphics) {
-		mouseInputHandler.updateCameraRotation();
+		for (GameObject object : game.getObjects()) {
+			object.update();
+		}
+		camera.update();
 
 		paintWorld(graphics);
 

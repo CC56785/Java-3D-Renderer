@@ -32,13 +32,13 @@ public class KeyInputHandler extends KeyAdapter {
 		} else if (keyCode == KeyEvent.VK_P) {
 			game.togglePause();
 		} else if (keyCode == KeyEvent.VK_W) {
-			renderer.getCamera().translateRelativeToRotation(new Point3D(0.1f, 0, 0));
+			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(0.1f, 0, 0)));
 		} else if (keyCode == KeyEvent.VK_S) {
-			renderer.getCamera().translateRelativeToRotation(new Point3D(-0.1f, 0, 0));
+			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(-0.1f, 0, 0)));
 		} else if (keyCode == KeyEvent.VK_D) {
-			renderer.getCamera().translateRelativeToRotation(new Point3D(0, 0.1f, 0));
+			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(0, 0.1f, 0)));
 		} else if (keyCode == KeyEvent.VK_A) {
-			renderer.getCamera().translateRelativeToRotation(new Point3D(0, -0.1f, 0));
+			renderer.getCamera().translate(getTranslationRelativeToCameraRotation(new Point3D(0, -0.1f, 0)));
 		} else if (keyCode == KeyEvent.VK_SHIFT) {
 			renderer.getCamera().translate(new Point3D(0, 0, -0.1f));
 		} else if (keyCode == KeyEvent.VK_SPACE) {
@@ -68,5 +68,9 @@ public class KeyInputHandler extends KeyAdapter {
 		} else if (keyCode == KeyEvent.VK_LEFT) {
 			game.getObjects().get(0).rotate(new Point3D(0, 0, -0.05f));
 		}
+	}
+
+	private Point3D getTranslationRelativeToCameraRotation(Point3D translation) {
+		return translation.rotate(new Point3D(0, 0, renderer.getCamera().getRotation().getZ()));
 	}
 }

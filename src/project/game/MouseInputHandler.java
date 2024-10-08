@@ -38,12 +38,10 @@ public class MouseInputHandler extends MouseMotionAdapter {
 		robot.mouseMove(renderer.getScreenCenterX(), renderer.getScreenCenterY());
 	}
 
-	public void updateCameraRotation() {
-		if (dx == 0 && dy == 0) {
-			return;
-		}
-		renderer.getCamera().rotate(new Point3D(0, dy * ROTATION_SPEED_FACTOR, dx * ROTATION_SPEED_FACTOR));
+	public Point3D getRecentRotation() {
+		Point3D rotation = new Point3D(0, dy * ROTATION_SPEED_FACTOR, dx * ROTATION_SPEED_FACTOR);
 		dx = 0;
 		dy = 0;
+		return rotation;
 	}
 }
