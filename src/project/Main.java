@@ -13,7 +13,7 @@ import java.util.List;
 
 // TODO: Back-face culling: just don't check triangles which normals point away from the camera
 // TODO: It seems that moving the mouse the same distance in different speeds rotates different amounts
-// TODO: Pre-filter triangles for blocks of the screen
+// TODO: Pre-filter triangles for blocks of the screen + multithreading
 // TODO: Rendering at lower resolutions and then upscale
 public class Main {
 	public static void main(String[] args) {

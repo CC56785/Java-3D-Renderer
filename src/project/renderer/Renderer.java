@@ -11,9 +11,13 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.Point;
+import java.awt.Toolkit;
 import java.awt.image.BufferedImage;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -44,7 +48,7 @@ public class Renderer {
 	public Renderer(GameManager game) {
 		MouseInputHandler mouseInputHandler = new MouseInputHandler(game, this);
 		camera = new Camera(mouseInputHandler);
-		light = new Light(new Point3D(1, 1, -1));
+		light = new Light(new Point3D(2, 1.5f, -1));
 		this.game = game;
 
 		frame = new JFrame(WINDOW_TITLE);
@@ -72,11 +76,13 @@ public class Renderer {
 
 	public void startPainting() {
 		gameIsRunning = true;
+		hideCursor();
 		panel.repaint();
 	}
 
 	public void stopPainting() {
 		gameIsRunning = false;
+		showCursor();
 	}
 
 	public void quitApplication() {
@@ -89,6 +95,17 @@ public class Renderer {
 
 	public int getScreenCenterY() {
 		return frame.getY() + frame.getHeight() / 2;
+	}
+
+	private void hideCursor() {
+		Toolkit toolkit = Toolkit.getDefaultToolkit();
+		Image image = toolkit.createImage(new byte[0]);
+		Cursor transparentCursor = toolkit.createCustomCursor(image, new Point(), "InvisibleCursor");
+		frame.setCursor(transparentCursor);
+	}
+
+	private void showCursor() {
+		frame.setCursor(Cursor.getDefaultCursor());
 	}
 
 	/**
