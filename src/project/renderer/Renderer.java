@@ -140,10 +140,13 @@ public class Renderer {
 			return BACKGROUND_COLOR.getRGB();
 		}
 		Triangle closestTriangle = trianglesHit.get(0);
-		Point3D closestPoint = hitPoints.get(0);
-		for (int i = 0; i < trianglesHit.size(); i++) {
-			if (closestPoint.dotProduct(closestPoint) > hitPoints.get(i).dotProduct(hitPoints.get(i))) {
-				closestPoint = hitPoints.get(i);
+		Point3D vectorToClosestPoint = hitPoints.get(0).subtract(camera.getPosition());
+		float squaredDistanceToClosestPoint = vectorToClosestPoint.dotProduct(vectorToClosestPoint);
+		for (int i = 1; i < trianglesHit.size(); i++) {
+			Point3D vectorToPoint = hitPoints.get(i).subtract(camera.getPosition());
+			float squaredDistanceToPoint = vectorToPoint.dotProduct(vectorToPoint);
+			if (squaredDistanceToClosestPoint > squaredDistanceToPoint) {
+				squaredDistanceToClosestPoint = squaredDistanceToPoint;
 				closestTriangle = trianglesHit.get(i);
 			}
 		}
