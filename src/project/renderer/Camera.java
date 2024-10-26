@@ -39,16 +39,16 @@ public class Camera extends GameObject {
 	public void update() {
 		float movement = Renderer.deltaTime() * MOVEMENT_SPEED;
 		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_FORWARDS)) {
-			translate(getTranslationRelativeRotation(new Point3D(movement, 0, 0)));
+			translate(getTranslationRelativeToRotation(new Point3D(movement, 0, 0)));
 		}
 		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_BACKWARDS)) {
-			translate(getTranslationRelativeRotation(new Point3D(-movement, 0, 0)));
+			translate(getTranslationRelativeToRotation(new Point3D(-movement, 0, 0)));
 		}
 		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_RIGHT)) {
-			translate(getTranslationRelativeRotation(new Point3D(0, movement, 0)));
+			translate(getTranslationRelativeToRotation(new Point3D(0, movement, 0)));
 		}
 		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_LEFT)) {
-			translate(getTranslationRelativeRotation(new Point3D(0, -movement, 0)));
+			translate(getTranslationRelativeToRotation(new Point3D(0, -movement, 0)));
 		}
 		if (KeyInputHandler.keyIsPressed(KeyInputHandler.AbstractKeys.MOVE_CAMERA_DOWN)) {
 			translate(new Point3D(0, 0, -movement));
@@ -60,7 +60,15 @@ public class Camera extends GameObject {
 		rotate(mouseInputHandler.getRecentRotation());
 	}
 
-	private Point3D getTranslationRelativeRotation(Point3D translation) {
+	public Point3D getVectorInVerticalDirectionInViewPort() {
+		return vectorInVerticalDirectionInViewPort;
+	}
+
+	public Point3D getVectorInHorizontalDirectionInViewPort() {
+		return vectorInHorizontalDirectionInViewPort;
+	}
+
+	private Point3D getTranslationRelativeToRotation(Point3D translation) {
 		return translation.rotate(new Point3D(0, 0, getRotation().getZ()));
 	}
 

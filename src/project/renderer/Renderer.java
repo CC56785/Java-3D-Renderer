@@ -18,6 +18,8 @@ import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.Point;
 import java.awt.Toolkit;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.image.BufferedImage;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -42,8 +44,17 @@ public class Renderer {
 	// For optimisation reasons are points needed for calculations created and stored here
 	private final Point3D pointInPlaneOfTriangle;
 
+	private BufferedImage screenBuffer;
 	private long timeAtStartOfLastFrame;
 	private boolean gameIsRunning = true;
+
+	// TODO: turn the following variables into constants
+	private int numberOfSectionsInOneRecursionStep = 2;
+	/**
+	 * The screen gets split into numberOfSectionsInOneRecursionStep^(2 * maxRecursionDepth) different Sections.
+	 */
+	private int maxRecursionDepth = 5;
+	private int MaxRecursionDepthToCreateNewThreads = 2;
 
 	public Renderer(GameManager game) {
 		MouseInputHandler mouseInputHandler = new MouseInputHandler(game, this);
@@ -64,6 +75,14 @@ public class Renderer {
 		frame.setVisible(true);
 
 		pointInPlaneOfTriangle = new Point3D();
+
+		screenBuffer = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
+		panel.addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(ComponentEvent e) {
+				screenBuffer = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
+			}
+		});
 	}
 
 	/**
@@ -120,7 +139,8 @@ public class Renderer {
 		}
 		camera.update();
 
-		paintWorld(graphics);
+		updateSectionOfScreenBuffer(0, 0, panel.getWidth(), panel.getHeight(), 0);
+		graphics.drawImage(screenBuffer, null, 0, 0);
 
 		graphics.setColor(Color.GREEN);
 		paintDebugInfo(graphics);
@@ -130,14 +150,102 @@ public class Renderer {
 		}
 	}
 
-	private void paintWorld(Graphics2D graphics) {
-		BufferedImage bufferedImage = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
-		for (int x = 0; x < bufferedImage.getWidth(); x++) {
-			for (int y = 0; y < bufferedImage.getHeight(); y++) {
-				bufferedImage.setRGB(x, y, getPixelRGBColor(x, y));
+	private void updateSectionOfScreenBuffer(int topLeftX, int topLeftY, int bottomRightX, int bottomRightY, int recursionDepth) {
+		if (recursionDepth >= maxRecursionDepth) {
+			for (int x = topLeftX; x < bottomRightX; x++) {
+				for (int y = topLeftY; y < bottomRightY; y++) {
+					screenBuffer.setRGB(x, y, getPixelRGBColor(x, y));
+				}
+			}
+			return;
+		}
+
+		int pixelsPerSectionX = (bottomRightX - topLeftX) / numberOfSectionsInOneRecursionStep;
+		int pixelsPerSectionY = (bottomRightY - topLeftY) / numberOfSectionsInOneRecursionStep;
+		for (int i = 0; i < numberOfSectionsInOneRecursionStep; i++) {
+			for (int j = 0; j < numberOfSectionsInOneRecursionStep; j++) {
+				int endX;
+				if (i < numberOfSectionsInOneRecursionStep - 1) {
+					endX = topLeftX + pixelsPerSectionX * (i + 1);
+				} else {
+					endX = bottomRightX;
+				}
+				int endY;
+				if (j < numberOfSectionsInOneRecursionStep - 1) {
+					endY = topLeftY + pixelsPerSectionY * (j + 1);
+				} else {
+					endY = bottomRightY;
+				}
+				updateSectionOfScreenBuffer(topLeftX + pixelsPerSectionX * i, topLeftY + pixelsPerSectionY * j,
+						endX, endY, recursionDepth + 1);
 			}
 		}
-		graphics.drawImage(bufferedImage, null, 0, 0);
+	}
+
+	/**
+	 * First sorts out triangles to the right of the area, then the triangles to left of the area,
+	 * then the ones above the area and lastly the ones below the area.
+	 */
+	private boolean triangleIsInAreaOfScreen(int topLeftX, int topLeftY, int bottomRightX, int bottomRightY, Triangle triangle) {
+		// set pointInPlaneOfTriangle to bottom right corner
+		Point3D rayDirection = camera.getPosInViewPortOfPixel(bottomRightX, bottomRightY, panel.getWidth(), panel.getHeight());
+		setIntersectionPointOfRayWithPlaneOfTriangle(camera.getPosition(), rayDirection, triangle);
+
+		Point3D[] directionsFromBottomRightCornerToCornersOfTriangle = new Point3D[3];
+		for (int i = 0; i < 3; i++) {
+			directionsFromBottomRightCornerToCornersOfTriangle[i] = new Point3D(triangle.getCornerPoints()[i]).subtract(pointInPlaneOfTriangle);
+		}
+
+		boolean triangleIsLeftOfBottomRightCorner = false;
+		for (Point3D directionToCorner : directionsFromBottomRightCornerToCornersOfTriangle) {
+			if (directionToCorner.dotProduct(camera.getVectorInHorizontalDirectionInViewPort()) <= 0) {
+				triangleIsLeftOfBottomRightCorner = true;
+				break;
+			}
+		}
+		if (!triangleIsLeftOfBottomRightCorner) {
+			return false;
+		}
+
+		// set pointInPlaneOfTriangle to top left corner
+		rayDirection = camera.getPosInViewPortOfPixel(topLeftX, topLeftY, panel.getWidth(), panel.getHeight());
+		setIntersectionPointOfRayWithPlaneOfTriangle(camera.getPosition(), rayDirection, triangle);
+
+		Point3D[] directionsFromTopLeftCornerToCornersOfTriangle = new Point3D[3];
+		for (int i = 0; i < 3; i++) {
+			directionsFromTopLeftCornerToCornersOfTriangle[i] = new Point3D(triangle.getCornerPoints()[i]).subtract(pointInPlaneOfTriangle);
+		}
+
+		boolean triangleIsRightOfTopLeftCorner = false;
+		for (Point3D directionToCorner : directionsFromTopLeftCornerToCornersOfTriangle) {
+			if (directionToCorner.dotProduct(camera.getVectorInHorizontalDirectionInViewPort()) >= 0) {
+				triangleIsRightOfTopLeftCorner = true;
+				break;
+			}
+		}
+		if (!triangleIsRightOfTopLeftCorner) {
+			return false;
+		}
+
+		boolean triangleIsAboveBottomRightCorner = false;
+		for (Point3D directionToCorner : directionsFromBottomRightCornerToCornersOfTriangle) {
+			if (directionToCorner.dotProduct(camera.getVectorInVerticalDirectionInViewPort()) >= 0) {
+				triangleIsAboveBottomRightCorner = true;
+				break;
+			}
+		}
+		if (!triangleIsAboveBottomRightCorner) {
+			return false;
+		}
+
+		boolean triangleIsBelowOfTopLeftCorner = false;
+		for (Point3D directionToCorner : directionsFromTopLeftCornerToCornersOfTriangle) {
+			if (directionToCorner.dotProduct(camera.getVectorInVerticalDirectionInViewPort()) <= 0) {
+				triangleIsBelowOfTopLeftCorner = true;
+				break;
+			}
+		}
+		return triangleIsBelowOfTopLeftCorner;
 	}
 
 	private int getPixelRGBColor(int x, int y) {

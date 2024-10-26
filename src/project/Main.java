@@ -15,6 +15,7 @@ import java.util.List;
 // TODO: It seems that moving the mouse the same distance in different speeds rotates different amounts
 // TODO: Pre-filter triangles for blocks of the screen + multithreading
 // TODO: Rendering at lower resolutions and then upscale
+// TODO: Add true shininess
 public class Main {
 	public static void main(String[] args) {
 		List<GameObject> world = new ArrayList<>();
